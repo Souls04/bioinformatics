@@ -1,53 +1,66 @@
 from Bio import SeqIO
+import matplotlib.pyplot as plt
+
+# FASTQ file path
 fastq_file = "../data/example.fastq"
-records = list(SeqIO.parse(fastq_file,"fastq"))
 
-longest = records[0]
-shortest = records[0]
-highest_average = 0
-overall_quality = []
-print(f"Total reads : {len(records)}")
+# Read all records
+records = list(SeqIO.parse(fastq_file, "fastq"))
 
+print(f"Total Reads : {len(records)}")
 
-for  record  in records:
-	print(f"=" * 50)
+# -------------------------------
+# Average Quality Per Position
+# -------------------------------
 
-	print(f"\nID : {record.id}")
+graph_avg = []
 
-	print(f"Sequence Length : {len(record.seq)}")
+# Number of bases in one read
+read_length = len(records[0].seq)
 
-	avg = (sum(record.letter_annotations["phred_quality"]) / len(record.letter_annotations["phred_quality"]))
-	print(f"Average Quality of Sequence : {avg}")
+# Outer loop -> Positions
+for position in range(read_length):
 
-	if len(record.seq) > len(longest.seq):
-		longest = record
+    temp = []
 
-	if len(record.seq) < len(shortest.seq):
-		shortest = record
+    # Inner loop -> Reads
+    for record in records:
 
-	if avg > highest_average:
-		highest_average = avg
-		highest_record = record
+        quality = record.letter_annotations["phred_quality"]
 
-	overall_quality.extend(record.letter_annotations["phred_quality"])
+        temp.append(quality[position])
 
-print(f"=" * 50)
-print(f"\nLongest Sequence ID  : {longest.id}")
-print(f"Longest Sequence length : {len(longest.seq)}")
-print(f"Longest Sequence : {longest.seq}")
+    average = sum(temp) / len(temp)
 
-print()
+    graph_avg.append(average)
 
-print(f"Shortest Sequence ID : {shortest.id}")
-print(f"Shortest Sequence length : {len(shortest.seq)}")
-print(f"Shortest Sequence : {shortest.seq}")
+# -------------------------------
+# X-axis
+# -------------------------------
 
-print()
+positions = range(1, read_length + 1)
 
-print(f"Highest Average Quality : {highest_average}")
-print(f"Highest Avg ID : {highest_record.id}")
-print(f"Length of sequence : {len(highest_record.seq)}")
-print(f"Highest Avg Sequence :{highest_record.seq}")
+# -------------------------------
+# Plot
+# -------------------------------
 
-Average = sum(overall_quality) / len(overall_quality)
-print(f"Average overall quality : {Average}")
+plt.figure(figsize=(10,5))
+
+plt.plot(
+    positions,
+    graph_avg,
+    marker="o",
+    linewidth=2
+)
+
+plt.title("Average Phred Quality per Base Position")
+
+plt.xlabel("Base Position")
+
+plt.ylabel("Average Quality")
+
+plt.grid(True)
+
+plt.tight_layout()
+
+plt.show()
